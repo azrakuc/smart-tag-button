@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 外部へは通信しない。画像は data: と blob:（サムネイルとデータセットの表示）だけ -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>配布データ加工ツール — Smart Tag Button</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>配布データ加工ツール</h1>
+  <span class="hint">Smart Tag Button 用の JSON を作る（公開サイトの登録データには触れません）</span>
+  <span id="status" class="status" role="status"></span>
+</header>
+
+<main class="columns">
+  <!-- 左：素材 -->
+  <section class="col" aria-label="素材">
+    <h2>素材</h2>
+    <nav class="mtabs" role="tablist">
+      <button type="button" class="mtab" data-tab="json">JSON</button>
+      <button type="button" class="mtab" data-tab="dataset">データセット</button>
+      <button type="button" class="mtab" data-tab="civitai">Civitai</button>
+    </nav>
+
+    <div id="m-json" class="mpanel">
+      <div class="row">
+        <button type="button" id="s-open">JSON / zip を開く</button>
+        <input type="file" id="s-open-file" accept=".json,.zip,application/json,application/zip" multiple hidden>
+        <input type="search" id="s-filter" placeholder="作品名・キャラ名で絞り込む">
+      </div>
+      <div class="row">
+        <button type="button" id="s-check-visible" class="small">表示中をすべてチェック</button>
+        <button type="button" id="s-uncheck" class="small">チェックを外す</button>
+        <button type="button" id="s-copy" class="primary">チェックしたものを配布データへ →</button>
+      </div>
+      <div id="s-list" class="scroll"></div>
+    </div>
+
+    <div id="m-dataset" class="mpanel" hidden>
+      <div class="row">
+        <button type="button" id="d-pick">フォルダを選ぶ</button>
+        <input type="file" id="d-folder" webkitdirectory multiple hidden>
+      </div>
+      <p id="d-info" class="hint"></p>
+      <div class="row">
+        <input type="search" id="d-filter" placeholder="タグで絞り込む">
+        <label class="inline">出現数 <input type="number" id="d-min" min="1" value="1"> 以上</label>
+      </div>
+      <div class="row">
+        <button type="button" id="d-check-visible" class="small">表示中をすべてチェック</button>
+        <button type="button" id="d-uncheck" class="small">表示中のチェックを外す</button>
+        <span id="d-selected" class="hint"></span>
+        <button type="button" id="d-send" class="primary">チェックしたタグを内容づくりへ →</button>
+      </div>
+      <div id="d-tags" class="scroll ds-tags"></div>
+      <h3>画像</h3>
+      <div id="d-image-actions" class="row" hidden>
+        <span id="d-image-name" class="hint"></span>
+        <button type="button" id="d-use-thumb" class="small">選択中のタグのサムネイルにする</button>
+        <button type="button" id="d-use-caption" class="small">このキャプションを内容づくりへ</button>
+      </div>
+      <div id="d-images" class="ds-images"></div>
+    </div>
+
+    <div id="m-civitai" class="mpanel" hidden>
+      <div class="row">
+        <button type="button" id="v-open">説明文の .md / .txt を開く</button>
+        <input type="file" id="v-open-file" accept=".md,.txt,text/markdown,text/plain" multiple hidden>
+      </div>
+      <details>
+        <summary>説明文を貼り付ける</summary>
+        <input id="v-paste-title" placeholder="モデル名（グループ名になります）">
+        <textarea id="v-paste" rows="5" placeholder="Civitai のページの説明文をここに貼り付け"></textarea>
+        <div class="row"><button type="button" id="v-paste-read">読む</button></div>
+      </details>
+      <div id="v-list" class="scroll"></div>
+    </div>
+  </section>
+
+  <!-- 中央：配布データ -->
+  <section class="col" aria-label="配布データ">
+    <h2>配布データ</h2>
+    <div class="row">
+      <button type="button" id="o-add-cat">＋ カテゴリー</button>
+      <button type="button" id="o-open">JSON を開いて追加</button>
+      <input type="file" id="o-open-file" accept=".json,.zip,application/json,application/zip" multiple hidden>
+      <button type="button" id="o-expand" class="small">すべて開く</button>
+      <button type="button" id="o-collapse" class="small">すべて閉じる</button>
+    </div>
+    <div class="row">
+      <span id="o-counts" class="hint"></span>
+      <button type="button" id="o-uncheck" class="small">チェックを外す</button>
+      <button type="button" id="o-delete-checked" class="small danger">チェックしたものを削除</button>
+      <button type="button" id="o-clear" class="small danger">すべて消す</button>
+    </div>
+    <div id="o-tree" class="scroll grow"></div>
+
+    <details id="o-bulk" class="panel">
+      <summary>一括置換・重複</summary>
+      <div class="row">
+        <input id="b-find" placeholder="置き換える文字">
+        <input id="b-replace" placeholder="新しい文字（空なら削除）">
+      </div>
+      <div class="row">
+        <select id="b-scope">
+          <option value="all">すべてのタグ</option>
+          <option value="checked">チェックしたものだけ</option>
+        </select>
+        <button type="button" id="b-run">内容を置き換える</button>
+      </div>
+      <div class="row">
+        <button type="button" id="b-dups">同じグループの重複タグを探す</button>
+        <button type="button" id="b-dups-remove" class="danger" hidden>重複を削除</button>
+      </div>
+      <ul id="b-dups-list" class="files"></ul>
+    </details>
+
+    <details id="o-export" class="panel" open>
+      <summary>書き出し</summary>
+      <div class="row">
+        <select id="e-scope">
+          <option value="all">すべて</option>
+          <option value="checked">チェックしたものだけ</option>
+        </select>
+        <select id="e-split">
+          <option value="single">1 つのファイル</option>
+          <option value="category">カテゴリーごと（zip）</option>
+          <option value="group">グループごと（zip）</option>
+        </select>
+        <input id="e-name" value="tag-data" placeholder="ファイル名" aria-label="ファイル名">
+        <label class="inline"><input type="checkbox" id="e-reassign" checked> ID を付け直す</label>
+      </div>
+      <div class="row">
+        <button type="button" id="e-check">確認</button>
+        <button type="button" id="e-run" class="primary">書き出す</button>
+      </div>
+      <div id="e-report"></div>
+    </details>
+  </section>
+
+  <!-- 右：編集と内容づくり -->
+  <section class="col" aria-label="編集">
+    <h2>編集</h2>
+    <div id="inspector" class="panel"></div>
+
+    <h2>内容づくり</h2>
+    <div class="panel">
+      <div class="row">
+        <select id="c-mode" aria-label="分け方">
+          <option value="comma">カンマで分ける</option>
+          <option value="sentence">文で分ける</option>
+          <option value="whole">分けない</option>
+        </select>
+        <button type="button" id="c-image-pick" class="small">画像からプロンプトを読む</button>
+        <input type="file" id="c-image" accept="image/png,image/jpeg,image/webp" hidden>
+        <button type="button" id="c-clear" class="small">クリア</button>
+      </div>
+      <textarea id="c-source" rows="3" placeholder="元の文（素材から送る・貼り付ける）"></textarea>
+      <div id="c-chips" class="chips"></div>
+      <input id="c-name" placeholder="タグの名前">
+      <textarea id="c-content" rows="3" placeholder="内容（チップを押すと入ります。直接書き換えもできます）"></textarea>
+      <p id="c-target" class="hint"></p>
+      <div class="row">
+        <button type="button" id="c-add" class="primary">新しいタグとして追加</button>
+        <button type="button" id="c-replace">選択中のタグの内容を置き換え</button>
+        <button type="button" id="c-append">選択中のタグに追記</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="../../docs/vendor/Sortable.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
