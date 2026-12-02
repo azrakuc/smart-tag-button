@@ -9,3 +9,4 @@ Thumbs.db
 # 開発用
 node_modules/
 test-results/
+_site/
