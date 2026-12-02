@@ -1,7 +1,7 @@
 // 配布データの欄：ツリー（選択・チェック・並べ替え）、一括置換、重複の確認、書き出し。
 /* global Sortable */
 import { parseFile } from '../../../docs/js/io.js';
-import { $, el, toast } from '../../../docs/js/ui.js';
+import { $, el, toast } from './dom.js';
 import {
   mergeAppend, pickChecked, expandChecked, removeNode, reorder, replaceInContent, findDuplicateTags, removeDuplicateTags,
   buildExportFiles, validateFiles, counts, formatBytes, safeFilename,

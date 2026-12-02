@@ -194,3 +194,76 @@ test('Civitai：説明文からタグ列の候補を出し、全部をグルー�
   assert.deepEqual(errors, []);
   await close();
 });
+
+// ページが開かれる前に、保存領域と IndexedDB の呼び出しを記録するしかけ（アプリが使っているキーを先に入れておく）
+const APP_KEYS = { 'itb:lang': 'en', 'itb:splitMode': 'sentence', 'smart-tag-button:splitMode': 'whole', 'smart-tag-button:lang': 'ja' };
+const recordAccess = (appKeys) => {
+  for (const [k, v] of Object.entries(appKeys)) localStorage.setItem(k, v); // しかけの前に入れる（記録に入れない）
+  const log = { sets: [], removes: [], gets: [], dbs: [] };
+  window.__access = log;
+  const proto = Storage.prototype;
+  for (const [method, list] of [['setItem', 'sets'], ['removeItem', 'removes'], ['getItem', 'gets']]) {
+    const original = proto[method];
+    proto[method] = function patched(key, ...rest) {
+      log[list].push(String(key));
+      return original.call(this, key, ...rest);
+    };
+  }
+  const clear = proto.clear;
+  proto.clear = function patched() { log.removes.push('(clear)'); return clear.call(this); };
+  const open = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function patched(name, ...rest) { log.dbs.push(String(name)); return open.call(this, name, ...rest); };
+  const del = IDBFactory.prototype.deleteDatabase;
+  IDBFactory.prototype.deleteDatabase = function patched(name) { log.dbs.push(`delete:${name}`); return del.call(this, name); };
+};
+
+test('分離：アプリの保存領域（localStorage・DB）に触れず、外部へ通信しない', async () => {
+  const b = await getBrowser();
+  const context = await b.newContext({ viewport: { width: 1500, height: 950 }, locale: 'ja-JP', acceptDownloads: true });
+  await context.addInitScript(recordAccess, APP_KEYS);
+  const page = await context.newPage();
+  const requests = [];
+  const errors = [];
+  page.on('request', (r) => requests.push(r.url()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(server.url);
+  await page.waitForSelector('body[data-ready=true]');
+  page.on('dialog', (d) => d.accept('作品'));
+
+  // 主な操作を一通り行う：JSON を開く・送る・手で作る・編集・内容づくり・画像のプロンプト・サムネイル・書き出し
+  await page.setInputFiles('#s-open-file', jsonFile('src.json', SOURCE));
+  await page.waitForSelector('#s-list .source');
+  await page.click('#s-check-visible');
+  await page.click('#s-copy');
+  await page.waitForSelector('#o-tree .node');
+  await page.click('#o-add-cat').catch(() => {});
+  await page.click('#o-expand');
+  await selectOutput(page, 'トリガー');
+  await page.fill('#i-content', 'a1, b1, c1');
+  await page.click('#i-save');
+  await page.setInputFiles('#i-thumb-file', ICON);
+  await page.waitForFunction(() => document.getElementById('i-thumb')?.src.startsWith('data:image/'));
+  const a1111 = 'masterpiece, 1girl\nNegative prompt: bad\nSteps: 20';
+  await page.setInputFiles('#c-image', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png(tEXt('parameters', a1111))) });
+  await page.waitForFunction(() => document.getElementById('c-source').value.startsWith('masterpiece'));
+  await page.click('.mtab[data-tab=civitai]');
+  await page.locator('#m-civitai summary').click();
+  await page.fill('#v-paste-title', '説明');
+  await page.fill('#v-paste', 'トリガー (Trigger)a,b,c,');
+  await page.click('#v-paste-read');
+  await page.waitForSelector('#v-list .cand');
+  await page.waitForFunction(() => document.getElementById('status').textContent === '自動保存済み');
+  await downloadText(page, () => page.click('#e-run'));
+
+  const log = await page.evaluate(() => window.__access);
+  const keys = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  assert.deepEqual(log.sets, [], 'localStorage に書き込まない');
+  assert.deepEqual(log.removes, [], 'localStorage から消さない（旧キー（itb:）の引き継ぎもしない）');
+  assert.deepEqual([...new Set(log.gets)].filter((k) => k !== 'smart-tag-button:lang'), [], '読むのは言語の設定（表示する文の言語）だけ');
+  assert.deepEqual(keys, APP_KEYS, 'アプリのキーの値は、そのまま');
+  assert.deepEqual([...new Set(log.dbs)], ['smart-tag-button-dist-editor'], 'ツール専用の DB だけを開く（アプリの DB・旧 DB は開かない・消さない）');
+  const origin = new URL(server.url).origin;
+  assert.deepEqual(requests.filter((u) => !u.startsWith(origin) && !/^(data|blob):/.test(u)), [], '自分のサイト以外へ通信しない');
+  assert.deepEqual(errors, []);
+  await context.close();
+});

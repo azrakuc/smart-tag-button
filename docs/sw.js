@@ -1,5 +1,5 @@
 // アプリのファイルだけをキャッシュする（cache-first）。ファイルを変えたら CACHE の版を上げる。
-const CACHE = 'itb-v30';
+const CACHE = 'itb-v31';
 const ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const ASSETS = [
   './js/imageview.js',
   './js/i18n.js',
   './js/store.js',
+  './js/legacy.js',
   './js/random.js',
   './vendor/Sortable.min.js',
   './icons/icon128.png',

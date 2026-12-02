@@ -1,5 +1,5 @@
 // 配布データ加工ツールの起動。作業を読み込み、各欄をつなぐ。
-import { $ } from '../../../docs/js/ui.js';
+import { $ } from './dom.js';
 import { load, onChange, onStatus, flush } from './workspace.js';
 import * as output from './output.js';
 import * as inspector from './inspector.js';

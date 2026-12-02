@@ -3,7 +3,7 @@
 // チップの扱い（分け方・追記の規則）は、アプリの切り出しフォーム（docs/js/extract.js）と同じにする。
 import { splitTags, splitSentences, splitByMode, joinerFor } from '../../../docs/js/tags.js';
 import { readPrompt, noPromptMessage } from '../../../docs/js/metadata.js';
-import { $, el, toast } from '../../../docs/js/ui.js';
+import { $, el, toast } from './dom.js';
 import { createTag, checkTagFields, LIMITS } from './model.js';
 import { ws, changed, selection, targetGroup } from './workspace.js';
 
