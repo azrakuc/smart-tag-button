@@ -1,7 +1,7 @@
 // 編集欄：配布データで選んだカテゴリー・グループ・タグの名前や内容を変え、移動・複製・削除する。
 // 名前と内容は「保存」を押したときに反映する（入力の途中で一覧が描き直されないように）。
 import { resizeImage } from '../../../docs/js/image.js';
-import { $, el, toast } from '../../../docs/js/ui.js';
+import { $, el, toast } from './dom.js';
 import {
   createCategory, createGroup, createTag, checkTagFields, renameNode, removeNode, duplicateNode, moveNode, nodeName, counts,
 } from './model.js';

@@ -1,6 +1,6 @@
 // 素材の欄：既存の JSON、学習データセット、Civitai の説明文を開き、配布データ・内容づくりへ送る。
 import { parseFile } from '../../../docs/js/io.js';
-import { $, el, toast } from '../../../docs/js/ui.js';
+import { $, el, toast } from './dom.js';
 import { mergeAppend, pickChecked, counts, newId, createGroup, createTag, LIMITS } from './model.js';
 import { pairFiles, aggregateCaptions } from './dataset.js';
 import { parseCivitaiText } from './civitai.js';

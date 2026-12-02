@@ -1,4 +1,5 @@
 // 起動、画面の切り替え、Service Worker の登録。
+import './legacy.js'; // 旧キーの引き継ぎ。i18n.js が言語の設定を読むより前に実行するため、必ず最初に置く
 import { init as initState, state, readOnlyMessage } from './state.js';
 import { init as initBuilder, show as showBuilder } from './builder.js';
 import { init as initManager, show as showManager } from './manager.js';

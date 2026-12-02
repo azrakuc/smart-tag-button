@@ -1,7 +1,7 @@
 // カテゴリー > グループ > タグ のツリー表示（素材と配布データで共通）。
 // 開いたカテゴリー・グループの中身だけを描く（大きな JSON でも重くならないように）。
 // ユーザーのデータは textContent で表示する（innerHTML は使わない）。
-import { el } from '../../../docs/js/ui.js';
+import { el } from './dom.js';
 
 const CONTENT_PREVIEW_MAX = 80;
 
