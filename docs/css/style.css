@@ -625,6 +625,8 @@ details > summary { min-height: 44px; display: flex; align-items: center; }
 .help-sec[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .help-sec ol, .help-sec ul { margin: 0 0 8px; padding-left: 1.4em; }
 .help-sec li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.help-sec code { background: var(--line); border-radius: 4px; padding: 0 4px; }
+.help-sec pre.sample { margin: 0 0 10px; padding: 8px 10px; background: var(--line); border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
 .help-sec p { margin: 0 0 10px; }
 .help-sec .muted { margin-top: 0; }
 .help-kofi { display: inline-flex; align-items: center; text-decoration: none; }

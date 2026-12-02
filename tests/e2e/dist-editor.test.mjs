@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { getBrowser, closeBrowser, ROOT } from '../helpers.mjs';
 import { startStaticServer } from '../../tools/serve.mjs';
-import { readZipJsons } from '../../docs/js/zip.js';
+import { readZipEntries } from '../../docs/js/zip.js';
 import { normalizeCategories } from '../../docs/js/storage.js';
 import { png, tEXt } from '../pngs.mjs';
 
@@ -65,7 +65,7 @@ test('切り出し：素材の JSON を絞り込み、同じ作品のキャラ�
   assert.match(await page.textContent('#e-report'), /2 ファイル/);
   const { name, bytes } = await downloadText(page, () => page.click('#e-run'));
   assert.equal(name, 'chara.zip');
-  const entries = await readZipJsons(new Blob([bytes]), 1024 * 1024);
+  const entries = await readZipEntries(new Blob([bytes]), 1024 * 1024);
   assert.deepEqual(entries.map((e) => e.name), ['作品A_キャラ1.json', '作品A_キャラ2.json']);
   const one = JSON.parse(entries[0].text);
   assert.equal(normalizeCategories(one).categories[0].groups[0].tags[0].content, 'a1, b1');
@@ -266,4 +266,29 @@ test('分離：アプリの保存領域（localStorage・DB）に触れず、外
   assert.deepEqual(requests.filter((u) => !u.startsWith(origin) && !/^(data|blob):/.test(u)), [], '自分のサイト以外へ通信しない');
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('YAML：素材と配布データに開き、YAML（簡易・詳細）で書き出せる。簡易で書けないときは知らせる', async () => {
+  const { page, errors, close } = await openEditor();
+  const yaml = (name, text) => ({ name, mimeType: 'text/yaml', buffer: Buffer.from(text) });
+  await page.setInputFiles('#s-open-file', yaml('src.yaml', ['# メモ', '作品A:', '  1. キャラ1:', '    トリガー: a1, b1   # コメント', ''].join('\n')));
+  await page.waitForSelector('#s-list .source');
+  await page.setInputFiles('#o-open-file', yaml('out.yml', ['- category: 作品B', '  random: { mode: random, count: 1 }', '  groups:', '    - name: キャラ3', '      tags:', '        - { name: トリガー, content: a3 }', ''].join('\n')));
+  await page.waitForSelector('#o-tree .node');
+  await page.click('#o-expand');
+  assert.deepEqual(await outputNames(page), ['作品B', 'キャラ3', 'トリガー']);
+
+  await page.selectOption('#e-format', 'yaml-simple');
+  await page.click('#e-check');
+  assert.match(await page.textContent('#e-report'), /簡易形式では書けない.*ランダム/);
+  await page.selectOption('#e-format', 'yaml-detailed');
+  await page.fill('#e-name', 'dict');
+  const { name, bytes } = await downloadText(page, () => page.click('#e-run'));
+  assert.equal(name, 'dict.yaml');
+  const text = bytes.toString('utf8');
+  assert.match(text, /^- category: 作品B\n {2}random: { mode: random, count: 1 }\n/);
+  const { yamlToData } = await import('../../docs/js/yaml.js');
+  assert.equal(normalizeCategories(yamlToData(text)).categories[0].groups[0].tags[0].content, 'a3');
+  assert.deepEqual(errors, []);
+  await close();
 });

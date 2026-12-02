@@ -5,6 +5,7 @@ import { LIMITS, newId, normalizeCategories } from '../../../docs/js/storage.js'
 import { mergeAppend } from '../../../docs/js/io.js';
 import { normKey } from '../../../docs/js/tags.js';
 import { ZIP_MAX_ENTRIES } from '../../../docs/js/zip.js';
+import { stringifyDictionary, simpleBlockers, yamlToData } from '../../../docs/js/yaml.js';
 
 export { LIMITS, newId, normalizeCategories, mergeAppend };
 
@@ -195,14 +196,17 @@ const INVALID_FILENAME_RE = /[\\/:*?"<>|\u0000-\u001f]/g;
 export const safeFilename = (name, fallback = 'data') => String(name).replace(INVALID_FILENAME_RE, '_').replace(/[. ]+$/, '').trim() || fallback;
 
 export const SPLIT_MODES = ['single', 'category', 'group'];
+// 書き出しの形式：JSON、YAML の簡易形式、YAML の詳細形式（SPEC 18 章）
+export const FORMATS = { json: { ext: 'json' }, 'yaml-simple': { ext: 'yaml', style: 'simple' }, 'yaml-detailed': { ext: 'yaml', style: 'detailed' } };
 
 // 書き出すファイルの一覧を作る。split：'single' = 1 つ、'category' = カテゴリーごと、'group' = グループごと。
 // 戻り値：[{ name, categories }]（categories は書き出す形。ファイル名の重複には _2, _3 を付ける）
-export function buildExportFiles(categories, { split = 'single', baseName = 'tag-data', reassignIds = true } = {}) {
+export function buildExportFiles(categories, { split = 'single', baseName = 'tag-data', reassignIds = true, format = 'json' } = {}) {
+  const { ext } = FORMATS[format] ?? FORMATS.json;
   const used = new Set();
   const unique = (base) => {
-    let name = `${base}.json`;
-    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base}_${i}.json`;
+    let name = `${base}.${ext}`;
+    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base}_${i}.${ext}`;
     used.add(name.toLowerCase());
     return name;
   };
@@ -231,7 +235,8 @@ const byteLength = (text) => new TextEncoder().encode(text).length;
 
 // 書き出す前の確認。errors があるときは書き出さない。warnings は知らせるだけ。
 // 戻り値：{ errors: [], warnings: [], files: [{ name, text, bytes, counts }] }
-export function validateFiles(files) {
+export function validateFiles(files, { format = 'json' } = {}) {
+  const { style } = FORMATS[format] ?? FORMATS.json;
   const errors = [];
   const warnings = [];
   const out = [];
@@ -239,11 +244,26 @@ export function validateFiles(files) {
   if (files.length > ZIP_MAX_ENTRIES) errors.push(`ファイルが多すぎます（${files.length} 件）。アプリが zip から読めるのは ${ZIP_MAX_ENTRIES} 件までです。`);
   let total = 0;
   for (const f of files) {
-    const text = JSON.stringify(f.categories, null, 2);
+    const blockers = style === 'simple' ? simpleBlockers(f.categories) : [];
+    if (blockers.length > 0) {
+      errors.push(`${f.name}：簡易形式では書けない内容があります（${blockers.join('、')}）。詳細形式で書き出してください。`);
+      out.push({ name: f.name, text: '', bytes: 0, counts: counts(f.categories) });
+      continue;
+    }
+    const text = style ? stringifyDictionary(f.categories, { style }) : JSON.stringify(f.categories, null, 2);
     const bytes = byteLength(text);
     total += bytes;
     if (bytes > LIMITS.fileBytes) errors.push(`${f.name}：大きすぎます（${formatBytes(bytes)}。上限 ${formatBytes(LIMITS.fileBytes)}）。`);
-    const r = normalizeCategories(JSON.parse(text));
+    // 書き出した文字を、アプリと同じ手順で読み直して確かめる
+    let reread;
+    try {
+      reread = style ? yamlToData(text) : JSON.parse(text);
+    } catch (e) {
+      errors.push(`${f.name}：書き出した内容を読み直せませんでした（${e.message}）。`);
+      out.push({ name: f.name, text: '', bytes: 0, counts: counts(f.categories) });
+      continue;
+    }
+    const r = normalizeCategories(reread);
     const skipped = r.skippedCategories + r.skippedGroups + r.skippedTags;
     if (skipped > 0) {
       errors.push(`${f.name}：アプリで読み飛ばされる項目があります（カテゴリー ${r.skippedCategories}、グループ ${r.skippedGroups}、タグ ${r.skippedTags}）。`);

@@ -166,7 +166,7 @@ test('インポート：JSON を入れた zip も読める（中の JSON をま�
   const two = JSON.stringify([{ categoryName: '背景', groups: [{ name: '室内', tags: [{ name: '部屋', content: 'room' }] }] }]);
   await page.setInputFiles('#d-file', zip([{ name: 'one.json', data: one }, { name: 'sub/two.json', data: two }]));
   await page.waitForFunction(() => document.querySelector('#dlg-import[open]'));
-  assert.match(await page.textContent('#i-summary'), /zip 内の JSON：2 件/);
+  assert.match(await page.textContent('#i-summary'), /zip 内の JSON \/ YAML：2 件/);
   await page.click('#i-append');
   await page.waitForFunction(() => document.querySelector('#m-cats').textContent.includes('背景'));
   assert.match(await page.textContent('#m-cats'), /キャラ/);
@@ -179,5 +179,32 @@ test('インポート：JSON を入れた zip も読める（中の JSON をま�
   assert.match(alerted, /bad\.json/);
   assert.match(alerted, /変更されていません/);
   assert.ok(!(await page.isVisible('#dlg-import[open]')));
+  await app.close();
+});
+
+test('インポート：YAML（簡易形式・詳細形式）も、拡張子に関わらず読める。間違いは行番号を示し、今のデータを変えない', async () => {
+  const app = await openApp(server.url);
+  const { page } = app;
+  await seed(page, [{ id: 'c', categoryName: 'キャラ', groups: [{ id: 'g', name: '東方', tags: [tag('霊夢', 'reimu')] }] }]);
+  await page.click('.tab[data-view=manager]');
+  const yaml = (name, text) => ({ name, mimeType: 'text/yaml', buffer: Buffer.from(text) });
+  const simple = ['# 衣装', '衣装:   # カテゴリー', '  1. 日常服:', '    パーカー: hoodie, hooded_jacket   # メモ', ''].join('\n');
+  await page.setInputFiles('#d-file', yaml('dict.yaml', simple));
+  await page.waitForFunction(() => document.querySelector('#dlg-import[open]'));
+  await page.click('#i-append');
+  await page.waitForFunction(() => document.querySelector('#m-cats').textContent.includes('衣装'));
+  const detailed = ['- category: 背景', '  groups:', '    - name: 室内', '      tags:', '        - name: 部屋', '          content: room   # メモ', ''].join('\n');
+  await page.setInputFiles('#d-file', yaml('dict.txt', detailed));
+  await page.waitForFunction(() => document.querySelector('#dlg-import[open]'));
+  await page.click('#i-append');
+  await page.waitForFunction(() => document.querySelector('#m-cats').textContent.includes('背景'));
+  let alerted = '';
+  page.on('dialog', (d) => { alerted = d.message(); d.accept(); });
+  await page.setInputFiles('#d-file', yaml('bad.yaml', 'a: 1\nb\n'));
+  await page.waitForTimeout(300);
+  assert.match(alerted, /2 行目/);
+  assert.match(alerted, /変更されていません/);
+  assert.ok(!(await page.isVisible('#dlg-import[open]')));
+  assert.match(await page.textContent('#m-cats'), /キャラ/);
   await app.close();
 });

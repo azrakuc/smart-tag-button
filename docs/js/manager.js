@@ -347,7 +347,7 @@ async function onFileChosen() {
     return;
   }
   const lines = [];
-  if (pending.sourceFiles) lines.push(tr(`zip 内の JSON：${pending.sourceFiles} 件`, `JSON files in the zip: ${pending.sourceFiles}`));
+  if (pending.sourceFiles) lines.push(tr(`zip 内の JSON / YAML：${pending.sourceFiles} 件`, `JSON / YAML files in the zip: ${pending.sourceFiles}`));
   lines.push(
     tr(`カテゴリー：${pending.categories.length} 件`, `Categories: ${pending.categories.length}`),
     tr(`グループ：${IO.countGroups(pending.categories)} 件`, `Groups: ${IO.countGroups(pending.categories)}`),
