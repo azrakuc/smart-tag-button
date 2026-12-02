@@ -8,12 +8,13 @@ export const CAPTION_RE = /\.txt$/i;
 export const stem = (path) => path.replace(/\.[^./\\]+$/, '');
 
 // ファイルの一覧（{ path }）を、画像と .txt の組に分ける。
+// フォルダの読み込み順は環境によって違うので、名前順に並べてから処理する（「最初に見た表記」が環境で変わらないように）。
 // 戻り値：{ pairs: [{ stem, image, caption }], images: 画像すべて, captions: .txt すべて }
 export function pairFiles(files) {
   const byStem = new Map();
   const images = [];
   const captions = [];
-  for (const f of files) {
+  for (const f of [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
     const isImage = IMAGE_RE.test(f.path);
     const isCaption = CAPTION_RE.test(f.path);
     if (!isImage && !isCaption) continue;

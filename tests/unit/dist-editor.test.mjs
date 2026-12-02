@@ -1,4 +1,5 @@
 // 配布データ加工ツール（tools/dist-editor）の、画面に依存しない処理
+import '../ja-locale.mjs'; // 表示言語を日本語にそろえる（先頭の import にすること）
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';

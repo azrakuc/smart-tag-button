@@ -1,3 +1,4 @@
+import '../ja-locale.mjs'; // 表示言語を日本語にそろえる（先頭の import にすること）
 import test from 'node:test';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
