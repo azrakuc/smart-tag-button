@@ -386,9 +386,9 @@ async function applyImport(mode) {
     selGroupId = null;
     if (await commit()) toast(tr('全置換しました', 'Replaced all data'));
   } else {
-    const { categories, addedTags, duplicateTags } = IO.mergeAppend(state.categories, data.categories);
+    const { categories, addedTags, duplicateTags, thumbnailAdded } = IO.mergeAppend(state.categories, data.categories);
     state.categories = categories;
-    if (await commit()) toast(tr(`追加しました（タグ ${addedTags} 件、重複 ${duplicateTags} 件は読み込まず）`, `Added ${addedTags} tags (${duplicateTags} duplicates were skipped)`), { ms: 4000 });
+    if (await commit()) toast(tr(`追加しました（タグ ${addedTags} 件、重複 ${duplicateTags} 件は読み込まず${thumbnailAdded ? `、サムネイルを ${thumbnailAdded} 件に追記` : ''}）`, `Added ${addedTags} tags (${duplicateTags} duplicates were skipped${thumbnailAdded ? `, thumbnails added to ${thumbnailAdded}` : ''})`), { ms: 4000 });
   }
 }
 
