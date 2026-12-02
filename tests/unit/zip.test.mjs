@@ -47,7 +47,7 @@ test('名前が .zip でなくても、zip の印があれば zip として読�
 });
 
 test('JSON が 1 つもない zip は、読み込みを拒否する', async () => {
-  await assert.rejects(parseFile(zipFile([{ name: 'a.txt', data: 'x' }])), /JSON ファイルがありません|no JSON files/);
+  await assert.rejects(parseFile(zipFile([{ name: 'a.txt', data: 'x' }])), /JSON \/ YAML ファイルがありません|no JSON or YAML files/);
 });
 
 test('読めない JSON が 1 つでもあれば、ファイル名を示して全体を拒否する', async () => {

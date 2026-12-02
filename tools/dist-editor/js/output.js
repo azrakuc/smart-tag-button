@@ -156,8 +156,9 @@ function exportTargets() {
     split: $('e-split').value,
     baseName: $('e-name').value || 'tag-data',
     reassignIds: $('e-reassign').checked,
+    format: $('e-format').value,
   });
-  return validateFiles(files);
+  return validateFiles(files, { format: $('e-format').value });
 }
 
 function showReport(result) {
@@ -195,7 +196,7 @@ function runExport() {
   if (result.error || result.errors.length > 0) return toast('書き出せません。表示している問題を直してください', { ms: 4000 });
   if (result.files.length === 1) {
     const f = result.files[0];
-    download(f.name, new Blob([f.text], { type: 'application/json' }));
+    download(f.name, new Blob([f.text], { type: $('e-format').value === 'json' ? 'application/json' : 'text/yaml' }));
   } else {
     const zipName = `${safeFilename($('e-name').value || 'tag-data', 'tag-data')}.zip`;
     download(zipName, new Blob([createZip(result.files.map((f) => ({ name: f.name, text: f.text })))], { type: 'application/zip' }));

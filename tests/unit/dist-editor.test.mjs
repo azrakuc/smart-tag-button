@@ -10,7 +10,7 @@ import {
 import { aggregateCaptions, pairFiles } from '../../tools/dist-editor/js/dataset.js';
 import { parseCivitaiText } from '../../tools/dist-editor/js/civitai.js';
 import { createZip, crc32 } from '../../tools/dist-editor/js/zipwrite.js';
-import { readZipJsons } from '../../docs/js/zip.js';
+import { readZipEntries } from '../../docs/js/zip.js';
 
 const tag = (id, name, content = `${name}-content`, extra = {}) => ({ id, name, content, thumbnail: null, ...extra });
 const sample = () => [
@@ -114,6 +114,27 @@ test('検証：アプリで読み飛ばされる項目はエラー、名前の�
   assert.match(validateFiles([]).errors[0], /ありません/);
 });
 
+test('YAML の書き出し：詳細形式は読み直せて、簡易形式はランダム・サムネイル・複数行があるとエラー', () => {
+  const data = sample();
+  const detailed = validateFiles(buildExportFiles(data, { format: 'yaml-detailed' }), { format: 'yaml-detailed' });
+  assert.deepEqual(detailed.errors, []);
+  assert.deepEqual(detailed.files.map((f) => f.name), ['tag-data.yaml']);
+  assert.match(detailed.files[0].text, /^- category: 作品A\n {2}groups:/);
+  assert.equal(detailed.files[0].counts.tags, 4);
+
+  const simple = validateFiles(buildExportFiles(data, { format: 'yaml-simple', split: 'category' }), { format: 'yaml-simple' });
+  assert.deepEqual(simple.errors, []);
+  assert.deepEqual(simple.files.map((f) => f.name), ['作品A.yaml', '作品B.yaml']);
+  assert.match(simple.files[0].text, /^作品A:\n {2}キャラ1:\n {4}トリガー: トリガー-content\n/);
+
+  const withRandom = sample();
+  withRandom[0].random = { mode: 'random', count: 1 };
+  const blocked = validateFiles(buildExportFiles(withRandom, { format: 'yaml-simple' }), { format: 'yaml-simple' });
+  assert.equal(blocked.errors.length, 1);
+  assert.match(blocked.errors[0], /簡易形式では書けない.*ランダム.*詳細形式/);
+  assert.deepEqual(validateFiles(buildExportFiles(withRandom, { format: 'yaml-detailed' }), { format: 'yaml-detailed' }).errors, []);
+});
+
 test('入力欄の確認：空と上限', () => {
   assert.equal(checkTagFields('a', 'b'), '');
   assert.match(checkTagFields(' ', 'b'), /名前/);
@@ -173,7 +194,7 @@ test('Civitai：見出しがくっついたタグ列を分け、別の行の見�
 test('zip の書き出し：アプリの zip 読み込みで読め、CRC も正しい', async () => {
   const entries = [{ name: '作品A_キャラ1.json', text: '[{"a":"日本語"}]' }, { name: 'b.json', text: '[]' }];
   const bytes = createZip(entries);
-  const back = await readZipJsons(new Blob([bytes]), 1024 * 1024);
+  const back = await readZipEntries(new Blob([bytes]), 1024 * 1024);
   assert.deepEqual(back, entries);
   const data = new TextEncoder().encode('hello');
   assert.equal(crc32(data), zlib.crc32(data));

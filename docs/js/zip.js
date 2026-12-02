@@ -1,4 +1,4 @@
-// zip の中の .json を取り出す（インポート用）。外部ライブラリは使わず、ブラウザ標準の DecompressionStream で展開する。
+// zip の中の辞書のファイル（.json / .yaml / .yml）を取り出す（インポート用）。外部ライブラリは使わず、ブラウザ標準の DecompressionStream で展開する。
 // 対応：無圧縮（stored）と deflate。暗号化と zip64 には対応しない。
 import { tr } from './i18n.js';
 
@@ -31,11 +31,11 @@ function findEnd(view) {
   throw bad();
 }
 
-// 取り込む対象か：フォルダ、macOS の __MACOSX、「.」で始まるファイルは除く。.json だけを読む。
-function isJsonEntry(name) {
+// 取り込む対象か：フォルダ、macOS の __MACOSX、「.」で始まるファイルは除く。.json / .yaml / .yml だけを読む。
+function isDictionaryEntry(name) {
   if (name.endsWith('/') || name.startsWith('__MACOSX/')) return false;
   const base = name.slice(name.lastIndexOf('/') + 1);
-  return !base.startsWith('.') && /\.json$/i.test(base);
+  return !base.startsWith('.') && /\.(json|ya?ml)$/i.test(base);
 }
 
 function listEntries(view, bytes) {
@@ -112,15 +112,15 @@ async function inflate(data, limit) {
   return out;
 }
 
-// zip の中の .json を、[{ name, text }] で返す。展開後の合計が maxBytes を超えたら例外を投げる。
-export async function readZipJsons(file, maxBytes) {
+// zip の中の辞書のファイルを、[{ name, text }] で返す。展開後の合計が maxBytes を超えたら例外を投げる。
+export async function readZipEntries(file, maxBytes) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.length < END_RECORD_BYTES) throw bad();
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const decoder = new TextDecoder();
   const result = [];
   let budget = maxBytes;
-  for (const entry of listEntries(view, bytes).filter((e) => isJsonEntry(e.name))) {
+  for (const entry of listEntries(view, bytes).filter((e) => isDictionaryEntry(e.name))) {
     if (entry.flags & FLAG_ENCRYPTED) {
       throw new Error(tr(`${entry.name}：暗号化された zip には対応していません。`, `${entry.name}: encrypted zip files are not supported.`));
     }

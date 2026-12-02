@@ -171,12 +171,12 @@
 
       <div class="card-box">
         <div class="box-head"><h2 data-en="Data">データ</h2></div>
-        <p class="muted" data-en="You can back up your categories and tags by exporting them to a JSON file. JSON exported from the original Chrome extension (tag_button) can also be imported as is. A zip containing JSON files can be imported too (all the JSON files in it are combined).">カテゴリーとタグを JSON ファイルに書き出してバックアップできます。元の Chrome 拡張機能（tag_button）の JSON もそのまま読み込めます。JSON を入れた zip も読み込めます（中のすべての JSON をまとめて読みます）。</p>
+        <p class="muted" data-en="You can back up your categories and tags by exporting them to a JSON file. JSON exported from the original Chrome extension (tag_button) can also be imported as is. A zip containing JSON files can be imported too (all the JSON files in it are combined). YAML files (.yaml / .yml), which can hold comments, can be imported as well.">カテゴリーとタグを JSON ファイルに書き出してバックアップできます。元の Chrome 拡張機能（tag_button）の JSON もそのまま読み込めます。JSON を入れた zip も読み込めます（中のすべての JSON をまとめて読みます）。コメントを書ける YAML（.yaml / .yml）も読み込めます。</p>
         <div class="row-actions">
           <button id="d-export" class="btn" type="button" data-en="Export">エクスポート</button>
           <button id="d-share" class="btn" type="button" hidden data-en="Share…">共有…</button>
           <button id="d-import" class="btn" type="button" data-en="Import">インポート</button>
-          <input id="d-file" type="file" accept="application/json,.json,application/zip,.zip" hidden>
+          <input id="d-file" type="file" accept="application/json,.json,.yaml,.yml,application/yaml,text/yaml,application/zip,.zip" hidden>
         </div>
         <p id="d-last" class="muted"></p>
       </div>
@@ -309,6 +309,22 @@
         </details>
 
         <details class="help-sec">
+          <summary>辞書を YAML で書く（インポート）</summary>
+          <ul>
+            <li>管理タブの「インポート」では、JSON や zip のほかに、YAML（.yaml / .yml）も読み込めます。YAML なら、<code>#</code> でメモ（コメント）を書き込めます。コメントは読み込むときに捨てるので、アプリの中には残りません。zip の中の YAML も読みます。</li>
+            <li>「エクスポート」は JSON のままです（元の Chrome 拡張機能と互換にするため）。</li>
+            <li>手で書くなら、<strong>簡易形式</strong>が楽です。カテゴリー → グループ → 「タグ名: 内容」の順に、字下げ（空白）で書きます。グループ名の先頭の番号（「1. 」など）は、並べ替え用のメモとして取り除きます。</li>
+            <li>ランダムの設定やサムネイルも書きたいときは<strong>詳細形式</strong>（「- category: …」のリスト）を使います。</li>
+            <li>内容に <code>#</code> や「: 」を入れたいときは、"…" で囲んでください。字下げにタブは使えません。</li>
+            <li>使えない書き方：アンカーとエイリアス（&amp; *）、複数の文書（---）、型の指定（!!）。間違いがあるときは、「12 行目：…」のように場所を示して、何も読み込みません。</li>
+          </ul>
+          <pre class="sample">衣装:                 # カテゴリー
+  1. 日常服:          # グループ
+    白シャツ: white_shirt, collared_shirt, skirt   # タグ名: 内容
+    パーカー: hoodie, hooded_jacket</pre>
+        </details>
+
+        <details class="help-sec">
           <summary>プライバシー</summary>
           <ul>
             <li>登録したデータと、読み込んだ画像・プロンプトは、この端末の外に送りません。</li>
@@ -406,6 +422,22 @@
             <li>When importing with "Replace all", your current data is exported first, and you are asked to confirm it was saved before it is replaced.</li>
             <li>When "A new version is available" appears, press "Update".</li>
           </ul>
+        </details>
+
+        <details class="help-sec">
+          <summary>Writing a dictionary in YAML (import)</summary>
+          <ul>
+            <li>"Import" on the Manage tab reads YAML (.yaml / .yml) as well as JSON and zip. In YAML you can write notes (comments) with <code>#</code>. Comments are dropped on import, so they do not stay in the app. YAML files inside a zip are read too.</li>
+            <li>"Export" stays JSON (for compatibility with the original Chrome extension).</li>
+            <li>For hand-written files, the <strong>simple format</strong> is easiest: category &rarr; group &rarr; "tag name: content", nested with spaces. A number at the start of a group name (such as "1. ") is removed, so you can use it to keep the order readable.</li>
+            <li>To also write random settings or thumbnails, use the <strong>detailed format</strong> (a list of "- category: …").</li>
+            <li>To put <code>#</code> or ": " in a content, wrap it in "…". Tabs cannot be used for indentation.</li>
+            <li>Not supported: anchors and aliases (&amp; *), multiple documents (---), type tags (!!). If there is a mistake, the error shows the place, such as "Line 12: …", and nothing is imported.</li>
+          </ul>
+          <pre class="sample">Costumes:             # category
+  1. Casual:          # group
+    White shirt: white_shirt, collared_shirt, skirt   # tag name: content
+    Hoodie: hoodie, hooded_jacket</pre>
         </details>
 
         <details class="help-sec">

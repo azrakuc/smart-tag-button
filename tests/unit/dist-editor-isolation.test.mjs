@@ -16,7 +16,7 @@ const read = (file) => fs.readFileSync(file, 'utf8');
 // ツールが使ってよい、アプリ本体（docs/js）のモジュール。
 // どれも、読み込んだだけでは保存領域（localStorage・IndexedDB）に触れない。
 // （i18n.js は言語の設定を読むだけ。store.js・ui.js・state.js・app.js などアプリの画面と保存に関わるものは使わない）
-const ALLOWED_APP_MODULES = new Set(['storage.js', 'io.js', 'tags.js', 'zip.js', 'image.js', 'metadata.js']);
+const ALLOWED_APP_MODULES = new Set(['storage.js', 'io.js', 'tags.js', 'zip.js', 'image.js', 'metadata.js', 'yaml.js']);
 
 test('ツールが読み込むアプリ本体のモジュールは、許可したものだけ', () => {
   const used = new Set();

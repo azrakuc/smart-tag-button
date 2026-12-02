@@ -1,9 +1,10 @@
-// JSON のインポート・エクスポート。
+// JSON / YAML のインポートと、JSON のエクスポート。
 import { state, updateMeta, catTags } from './state.js';
 import { LIMITS, newId, normalizeCategories } from './storage.js';
 import { normKey } from './tags.js';
 import { tr } from './i18n.js';
-import { isZip, readZipJsons } from './zip.js';
+import { isZip, readZipEntries } from './zip.js';
+import { yamlToData } from './yaml.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const today = () => {
@@ -56,14 +57,25 @@ export async function share() {
 // 書き出したら true、キャンセルしたら false（失敗したら例外）。
 export const exportBackup = () => (isIOS() && canShare() ? share() : download());
 
-// JSON の文字列を読んで検証する。label はエラーに添えるファイル名（zip の中のとき）。
-function parseJsonText(text, label) {
+// JSON か YAML かは、拡張子ではなく中身で見分ける（最初の文字が [ か { なら JSON、空なら JSON、それ以外は YAML）。
+const looksLikeJson = (text) => /^\s*([[{]|$)/.test(text);
+
+// JSON / YAML の文字列を読んで検証する。label はエラーに添えるファイル名（zip の中のとき）。
+function parseDictionaryText(text, label) {
   const prefix = label ? `${label}：` : '';
   let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error(prefix + tr('JSON として読めません。', 'Could not read it as JSON.'));
+  if (looksLikeJson(text)) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error(prefix + tr('JSON として読めません。', 'Could not read it as JSON.'));
+    }
+  } else {
+    try {
+      data = yamlToData(text);
+    } catch (e) {
+      throw new Error(prefix + e.message);
+    }
   }
   let result;
   try {
@@ -77,14 +89,14 @@ function parseJsonText(text, label) {
   return result;
 }
 
-// zip の中の .json をすべて読み、「追加」と同じ規則で 1 つにまとめる。1 つでも読めなければ全体を拒否する。
+// zip の中の .json / .yaml / .yml をすべて読み、「追加」と同じ規則で 1 つにまとめる。1 つでも読めなければ全体を拒否する。
 async function parseZip(file) {
-  const entries = await readZipJsons(file, LIMITS.fileBytes);
-  if (entries.length === 0) throw new Error(tr('zip の中に JSON ファイルがありません。', 'There are no JSON files in the zip.'));
+  const entries = await readZipEntries(file, LIMITS.fileBytes);
+  if (entries.length === 0) throw new Error(tr('zip の中に JSON / YAML ファイルがありません。', 'There are no JSON or YAML files in the zip.'));
   let categories = [];
   const total = { skippedCategories: 0, skippedGroups: 0, skippedTags: 0 };
   for (const entry of entries) {
-    const r = parseJsonText(entry.text, entry.name);
+    const r = parseDictionaryText(entry.text, entry.name);
     categories = mergeAppend(categories, r.categories).categories;
     total.skippedCategories += r.skippedCategories;
     total.skippedGroups += r.skippedGroups;
@@ -93,11 +105,11 @@ async function parseZip(file) {
   return { categories, ...total, sourceFiles: entries.length };
 }
 
-// ファイル（JSON または zip）を読んで検証する。不正なら例外を投げる（データは一切変更しない）。
+// ファイル（JSON・YAML・zip）を読んで検証する。不正なら例外を投げる（データは一切変更しない）。
 export async function parseFile(file) {
   if (file.size > LIMITS.fileBytes) throw new Error(tr('ファイルが大きすぎます（20MB まで）。', 'The file is too large (up to 20 MB).'));
   if (await isZip(file)) return parseZip(file);
-  return parseJsonText(await file.text());
+  return parseDictionaryText(await file.text());
 }
 
 export const countTags = (categories) => categories.reduce((n, c) => n + catTags(c).length, 0);

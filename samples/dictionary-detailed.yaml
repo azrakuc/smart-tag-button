@@ -1,0 +1,26 @@
+# 詳細形式の見本：JSON と同じ内容をすべて書ける（ランダムの設定、長い文章のプロンプト、サムネイル）。
+# ID は書かなくてよい（読み込むときに付ける）。サムネイルは thumbnail: に data:image/…;base64,… を書く。
+
+- category: キャラ
+  random: { mode: random, count: 1 }     # カテゴリー全体から 1 個をランダムで選ぶ
+  groups:
+    - name: 東方Project
+      tags:
+        - name: 博麗霊夢
+          content: hakurei_reimu, brown hair, long hair   # コメント
+        - name: 霧雨魔理沙
+          content: kirisame_marisa, blonde hair, witch hat
+
+- category: 品質
+  groups:
+    - name: 画質
+      random: { mode: off }              # ランダムでは選ばない（固定で使う）
+      tags:
+        - name: 高画質
+          content: masterpiece, best quality, very aesthetic
+    - name: 長い説明文
+      tags:
+        - name: 場面の説明
+          content: |
+            A high-quality illustration of a girl standing in a flower field,
+            soft morning light, detailed background.
