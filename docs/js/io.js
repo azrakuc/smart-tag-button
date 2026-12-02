@@ -119,6 +119,7 @@ const dupKey = (t) => `${normKey(t.name)}\u0000${normKey(t.content)}`;
 
 // 今のデータに追加した結果を返す（今のデータは変更しない）。
 // 同じ名前のカテゴリー・グループは統合し、名前と内容がどちらも同じタグは読み込まない。
+// ただし、今のタグにサムネイルが無く、取り込む側にあるときだけ、そのサムネイルを付ける（thumbnailAdded）。
 export function mergeAppend(current, imported) {
   const result = current.map((c) => ({ ...c, groups: c.groups.map((g) => ({ ...g, tags: [...g.tags] })) }));
   const usedIds = new Set(result.flatMap((c) => [c.id, ...c.groups.flatMap((g) => [g.id, ...g.tags.map((t) => t.id)])]));
@@ -129,6 +130,7 @@ export function mergeAppend(current, imported) {
   };
   let addedTags = 0;
   let duplicateTags = 0;
+  let thumbnailAdded = 0;
 
   for (const inc of imported) {
     let cat = result.find((c) => c.categoryName === inc.categoryName);
@@ -142,17 +144,22 @@ export function mergeAppend(current, imported) {
         group = { id: fresh(g.id), name: g.name, tags: [], ...(g.random ? { random: g.random } : {}) };
         cat.groups.push(group);
       }
-      const seen = new Set(group.tags.map(dupKey));
+      const seen = new Map(group.tags.map((t, i) => [dupKey(t), i]));
       for (const t of g.tags) {
-        if (seen.has(dupKey(t))) {
+        const at = seen.get(dupKey(t));
+        if (at !== undefined) {
           duplicateTags++;
+          if (!group.tags[at].thumbnail && t.thumbnail) {
+            group.tags[at] = { ...group.tags[at], thumbnail: t.thumbnail }; // 今のデータのタグは書き換えず、置き換える
+            thumbnailAdded++;
+          }
           continue;
         }
-        seen.add(dupKey(t));
+        seen.set(dupKey(t), group.tags.length);
         group.tags.push({ ...t, id: fresh(t.id) });
         addedTags++;
       }
     }
   }
-  return { categories: result, addedTags, duplicateTags };
+  return { categories: result, addedTags, duplicateTags, thumbnailAdded };
 }

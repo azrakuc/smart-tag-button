@@ -35,6 +35,28 @@ test('ランダムの設定を正しく読み、範囲外は丸める', () => {
   assert.deepEqual(r.categories[0].groups[0].random, { mode: 'off' });
 });
 
+test('追加のインポート：重複タグには、今にサムネイルが無いときだけ取り込む側のサムネイルを付ける', () => {
+  const A = 'data:image/png;base64,AAAA';
+  const B = 'data:image/png;base64,BBBB';
+  const cur = normalizeCategories([{ categoryName: 'C', groups: [{ name: 'G', tags: [
+    { name: 'なし', content: 'a' }, { name: 'あり', content: 'b', thumbnail: A }, { name: '両方なし', content: 'c' },
+  ] }] }]).categories;
+  const inc = normalizeCategories([{ categoryName: 'C', groups: [{ name: 'G', tags: [
+    { name: 'なし', content: 'a', thumbnail: B }, { name: 'あり', content: 'b', thumbnail: B }, { name: '両方なし', content: 'c' },
+  ] }] }]).categories;
+  const m = mergeAppend(cur, inc);
+  const tags = m.categories[0].groups[0].tags;
+  assert.equal(tags.length, 3);
+  assert.equal(m.addedTags, 0);
+  assert.equal(m.duplicateTags, 3);
+  assert.equal(m.thumbnailAdded, 1);
+  assert.equal(tags[0].thumbnail, B, '無かったので付く');
+  assert.equal(tags[1].thumbnail, A, 'あるものは上書きしない');
+  assert.equal(tags[2].thumbnail, null);
+  assert.equal(tags[0].id, cur[0].groups[0].tags[0].id, 'IDは変わらない');
+  assert.equal(cur[0].groups[0].tags[0].thumbnail, null, '元のデータは変更しない');
+});
+
 test('追加のインポート：同じ名前は統合し、名前と内容が同じタグは読み込まない', () => {
   const cur = normalizeCategories([{ id: 'c', categoryName: 'NSFW', groups: [{ id: 'g', name: '1. 体位系', tags: [{ id: 't', name: '正常位', content: 'a, b' }] }] }]).categories;
   const inc = normalizeCategories([
