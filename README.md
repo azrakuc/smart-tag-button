@@ -34,7 +34,7 @@ Draw Things / A1111・Forge / ComfyUI / NovelAI で生成した画像（PNG・JP
 
 ## 開発
 
-アプリ本体は `docs/` にあります（GitHub Pages は `main` ブランチの `/docs` を公開します）。
+アプリ本体は `docs/` にあります（公開サイトの直下に置かれます。公開の仕組みは下の「公開サイトの組み立て」を参照）。
 
 ビルドは不要です。ローカルで試すときは、`docs/` フォルダで簡易サーバーを起動します。
 
@@ -45,12 +45,12 @@ python -m http.server 8000
 
 `http://localhost:8000/` で開けます（Service Worker は localhost でも動きます）。
 
-- `docs/` のファイルを変更したら、`npm run bump` を実行してください。[docs/sw.js](docs/sw.js) のキャッシュ版（現在 `itb-v32`）が上がります。上げないと、iPhone / iPad でキャッシュ済みの古いファイルが使われ続けます。
+- `docs/` のファイルを変更したら、`npm run bump` を実行してください。[docs/sw.js](docs/sw.js) のキャッシュ版（現在 `itb-v33`）が上がります。上げないと、iPhone / iPad でキャッシュ済みの古いファイルが使われ続けます。
 - ファイルを追加したら、`sw.js` の `ASSETS` にも追加してください。
 
 ### 配布データ加工ツール（tools/dist-editor）
 
-配布用の JSON を、公開サイトの登録データに触れずに作るための、ローカル専用のツールです（`docs/` の外にあるので公開されません）。
+配布用の JSON を、公開サイトの登録データに触れずに作るための、ツールです。公開サイトの <https://azrakuc.github.io/smart-tag-button/editor/> でも、自分の PC でも使えます（ソースは `docs/` の外の `tools/dist-editor/`。公開するときにだけ組み合わせます）。
 
 ```text
 npm run editor   # 表示された http://127.0.0.1:8010/tools/dist-editor/ を PC の Chrome / Edge で開く
@@ -60,6 +60,16 @@ npm run editor   # 表示された http://127.0.0.1:8010/tools/dist-editor/ を 
 
 - 概要・構成・テスト：[tools/dist-editor/README.md](tools/dist-editor/README.md)
 - 使い方：[tools/dist-editor/MANUAL.md](tools/dist-editor/MANUAL.md)
+
+### 公開サイトの組み立て
+
+GitHub Pages は、GitHub Actions（[.github/workflows/pages.yml](.github/workflows/pages.yml)）で公開します。`main` に取り込まれると、テスト → 組み立て → 公開の順に動きます（Settings → Pages の Source は「GitHub Actions」）。
+
+```text
+npm run build:site   # _site/ に、docs/（直下）・tools/dist-editor/（/editor/）・dictionaries/（/dictionaries/）を並べる
+```
+
+配布する辞書は [dictionaries/](dictionaries/) に置きます。
 
 ### テスト
 

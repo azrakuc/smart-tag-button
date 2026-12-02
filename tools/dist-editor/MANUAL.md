@@ -23,6 +23,10 @@ Smart Tag Button で読み込める配布用の JSON を、このツールで作
 
 ### 起動
 
+**公開サイトで使う**：<https://azrakuc.github.io/smart-tag-button/editor/> を PC の Chrome か Edge で開くだけです。開いたファイルと作業の内容は、ブラウザの外に出ません。ブラウザのサイトデータを消すと、このツールの作業と Smart Tag Button の登録データの両方が消えるので、消す前に書き出しとアプリの「エクスポート」で保存してください。
+
+**自分の PC で使う**：
+
 ```text
 cd C:\github\smart-tag-button
 npm run editor

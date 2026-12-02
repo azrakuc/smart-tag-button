@@ -1,5 +1,5 @@
 // アプリのファイルだけをキャッシュする（cache-first）。ファイルを変えたら CACHE の版を上げる。
-const CACHE = 'itb-v32';
+const CACHE = 'itb-v33';
 const ASSETS = [
   './',
   './index.html',
@@ -41,10 +41,16 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// 同じ URL の下に公開している別のページ（加工ツールと配布する辞書）は、アプリのキャッシュに入れず、ブラウザにそのまま任せる。
+const SCOPE_PATH = new URL('./', self.location).pathname;
+const PASS_THROUGH = ['editor/', 'dictionaries/'].map((p) => SCOPE_PATH + p);
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== location.origin) return; // 外部へは関与しない
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return; // 外部へは関与しない
+  if (PASS_THROUGH.some((p) => url.pathname.startsWith(p))) return;
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
 });
 

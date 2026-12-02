@@ -789,3 +789,35 @@ docs/js/
 - `docs/js/yaml.js`：読み書き（`parseYaml` / `yamlToData` / `stringifyDictionary` / `simpleBlockers`）。アプリの `js/io.js` と、dist-editor の `model.js` が使う。`sw.js` の `ASSETS` に含める。
 - 見本：`samples/dictionary-simple.yaml`（簡易形式）、`samples/dictionary-detailed.yaml`（詳細形式）。
 - テスト：`tests/unit/yaml.test.mjs`（読み書き、エラー、安全面）、`tests/e2e/manager.test.mjs`（アプリのインポート）、`tests/e2e/dist-editor.test.mjs`（dist-editor）。
+
+## 19. 公開サイトの構成（Issue #23）
+
+### 19.1 置き場所と URL
+
+ソースは 3 つに分けたまま、公開するときにだけ `_site/` に並べる（`npm run build:site`、`tools/build-site.mjs`）。
+
+| ソース | 中身 | 公開 URL |
+| --- | --- | --- |
+| `docs/` | アプリ本体だけ | `https://azrakuc.github.io/smart-tag-button/` |
+| `tools/dist-editor/` | 配布データ加工ツール | `…/editor/` |
+| `dictionaries/` | 配布する辞書（JSON・YAML・zip）と一覧 `index.json` | `…/dictionaries/` |
+
+- 説明の文書（`.md`）は公開しない。ツールがアプリのモジュールを読む相対パス（`../../../docs/js/…`）は、組み立てるときに公開後の置き場に合わせて書き換える（`../../js/…`）。ローカル用の `tools/serve.mjs` はそのまま使える。
+- 辞書の一覧 `dictionaries/index.json`：`{ "version": 1, "dictionaries": [{ "id", "title", "description", "file" }] }`（`file` は `dictionaries/` からの相対パス）。形は `tests/unit/site.test.mjs` で確かめる。最初の辞書の登録は別の作業。
+
+### 19.2 公開の方法
+
+- GitHub Actions（`.github/workflows/pages.yml`）：テスト（`npm test`）→ 組み立て → 公開。公開は `main` への取り込み時だけで、プルリクエストではテストだけ行う。
+- 事前に、リポジトリの Settings → Pages の Source を「GitHub Actions」にする（管理者の操作）。
+
+### 19.3 アプリとツールの分離
+
+- 同じオリジン（`azrakuc.github.io`）になるため、ツールはアプリの保存領域（`smart-tag-button` の IndexedDB、`smart-tag-button:` で始まる localStorage のキー）に読み書きしない。`tests/unit/dist-editor-isolation.test.mjs` と `tests/e2e/dist-editor.test.mjs` で確かめる（9.4 も参照）。仕組みの上では、同じオリジンのページはお互いのデータを読める。完全に分けるには別のアカウントかドメインが要る（対象外）。
+- ツールには GoatCounter を入れない。
+- ブラウザのサイトデータを消すと、アプリとツールの両方が消える。ツールの画面と README・MANUAL に書く。
+- Service Worker（`docs/sw.js`）は、`/editor/` と `/dictionaries/` のリクエストに関与せず、ブラウザにそのまま任せる（アプリのキャッシュに入れない）。
+
+### 19.4 API 連携（予定機能）の置き方
+
+- 公開版は、CSP に `connect-src` を足さず、外部への通信を禁止したままにする。
+- 将来 API 連携を作るときは、公開版には入れず、ローカルで起動するときだけ有効になる別の入り口にする。API キーは、公開ページには入力させない。
